@@ -1,7 +1,7 @@
 [project]
 name = "expensetracker"
 version = "0.1.0"
-description = "Add your description here"
+description = "Track, filter and export personal expenses from the terminal."
 requires-python = ">=3.12"
 dependencies = [
     "pandas>=3.0.2",

@@ -35,7 +35,7 @@ class ExpenseTracker:
                         "description": description if description is not None else x["description"],
                         "expense": expense if expense is not None else x["expense"],
                         "date": x["date"],
-                        "category": category if category is not None else x["category"]
+                        "category": category.lower() if category is not None else x["category"]
                     }
                     , self.data
                 )
@@ -75,48 +75,30 @@ class ExpenseTracker:
             with open("data.json", "w") as f:
                 json.dump(self.data, f, indent=4)
 
+    def _filtered_expenses(self, month: int | None, category: str | None):
+        # Older files may have mixed-case categories from the update command.
+        return [
+            row for row in self.data
+            if (month is None or datetime.fromisoformat(row["date"]).month == month)
+            and (category is None or row["category"].casefold() == category.casefold())
+        ]
+
     def summary_expense(self, month: int | None = None, category: str | None = None):
-        if month is None:
-            total_expense = sum(list(map(lambda x: x["expense"], self.data))) if category is None else sum(
-                list(map(lambda x: x["expense"], list(filter(lambda x: x["category"] == category, self.data)))))
-            print(f"Total expense: ${total_expense}")
-        elif month not in range(1, 13):
+        if month is not None and month not in range(1, 13):
             print(f"Month {month} is not valid [Between 1 and 12]")
-        else:
-            total_expense = sum(
-                list(
-                    map(
-                        lambda x:
-                        x["expense"]
-                        if datetime.fromisoformat(x["date"]).month == month else 0
-                        , self.data))) if category is None else sum(
-                list(
-                    map(
-                        lambda x:
-                        x["expense"]
-                        if datetime.fromisoformat(x["date"]).month == month else 0
-                        , list(filter(lambda x: x["category"] == category, self.data)))))
-            print(f"Total expense: ${total_expense}")
-            return total_expense
+            return
+
+        total = sum(row["expense"] for row in self._filtered_expenses(month, category))
+        print(f"Total expense: ${total:.2f}")
+        return total
 
     def display_expenses(self, month: int | None = None, category: str | None = None):
-        if month is None and category is None:
-            print(tabulate(self.data, headers="keys"))
-        if month is None and category is not None:
-            print(tabulate(list(filter(lambda x: x['category'] == category, self.data)), headers="keys"))
-        if month is not None and category is None:
-            if month in range(1, 13):
-                print(tabulate(list(filter(lambda x: datetime.fromisoformat(x['date']).month == month, self.data)),
-                               headers="keys"))
-            else:
-                print("Invalid month")
-        if month is not None and category is not None:
-            if month in range(1, 13):
-                print(tabulate(list(
-                    filter(lambda x: datetime.fromisoformat(x['date']).month == month and x['category'] == category,
-                           self.data)), headers="keys"))
-            else:
-                print("Invalid month")
+        if month is not None and month not in range(1, 13):
+            print("Invalid month")
+            return
+
+        rows = self._filtered_expenses(month, category)
+        print(tabulate(rows, headers="keys") if rows else "No matching expenses.")
 
     def export_csv(self):
         import pandas as pd
